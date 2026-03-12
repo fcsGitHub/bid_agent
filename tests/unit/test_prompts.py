@@ -24,3 +24,27 @@ def test_section_rewrite_prompt_renders():
         section_title="第一章", original_content="原始内容", issues=issues, evidence_chunks=[]
     )
     assert "第一章" in result
+
+
+def test_review_prompt_templates_exist():
+    from pathlib import Path
+    # Use absolute path anchored to this file to be cwd-independent
+    review_dir = Path(__file__).parent.parent.parent / "config" / "prompts" / "review"
+    for name in ("completeness", "consistency", "compliance", "evidence", "format", "fatal_risk"):
+        assert (review_dir / f"{name}.md").exists(), f"Missing: {name}.md"
+
+def test_review_prompts_render_without_error():
+    from pathlib import Path
+    from jinja2 import Template
+    review_dir = Path(__file__).parent.parent.parent / "config" / "prompts" / "review"
+    for name in ("completeness", "consistency", "compliance", "evidence", "format", "fatal_risk"):
+        tmpl = Template((review_dir / f"{name}.md").read_text(encoding="utf-8"))
+        rendered = tmpl.render(
+            bid_text="测试竞标文件内容",
+            review_rules="必须包含技术方案章节",
+            project_name="智慧园区",
+            bidder_name="科技公司",
+            tender_org="某市政府",
+            evidence_chunks=[],
+        )
+        assert len(rendered) > 50, f"{name}.md renders to empty string"

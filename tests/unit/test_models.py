@@ -120,3 +120,10 @@ def test_generate_bid_doc_state_defaults():
     )
     assert state["template_schema"] is None
     assert state["cancel_requested"] is False
+
+
+def test_review_bid_doc_state_has_bid_text_field():
+    from backend.models.workflow import ReviewBidDocState
+    import typing
+    hints = typing.get_type_hints(ReviewBidDocState)
+    assert "bid_text" in hints

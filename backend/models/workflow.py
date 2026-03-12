@@ -37,6 +37,7 @@ class GenerateBidDocState(BaseWorkflowState):
 
 class ReviewBidDocState(BaseWorkflowState):
     bid_file_path: str
+    bid_text: Optional[str]
     review_rules: Optional[str]
     all_issues: list
     review_report: Optional[ReviewReport]

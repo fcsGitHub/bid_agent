@@ -49,6 +49,8 @@ class BidToPptState(BaseWorkflowState):
     bid_file_path: str
     ppt_template_path: str
     page_limit: int
+    bid_text: Optional[str]
+    available_layouts: list[str]
     slide_specs: list[SlideSpec]
     output_pptx_path: Optional[str]
     ppt_outline: Optional[dict]

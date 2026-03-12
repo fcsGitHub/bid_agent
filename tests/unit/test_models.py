@@ -127,3 +127,11 @@ def test_review_bid_doc_state_has_bid_text_field():
     import typing
     hints = typing.get_type_hints(ReviewBidDocState)
     assert "bid_text" in hints
+
+
+def test_bid_to_ppt_state_has_bid_text_and_layouts():
+    from backend.models.workflow import BidToPptState
+    import typing
+    hints = typing.get_type_hints(BidToPptState)
+    assert "bid_text" in hints, "bid_text field missing"
+    assert "available_layouts" in hints, "available_layouts field missing"

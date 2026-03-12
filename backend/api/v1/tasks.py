@@ -317,6 +317,52 @@ def cancel_task(task_id: str, db: Session = Depends(get_db)):
     return {"success": True, "message": "取消请求已发送"}
 
 
+async def _run_ppt(task_id: str, project_id: str, req: PptRequest, settings):
+    from backend.db.database import SessionLocal
+    from backend.tools.llm_client import build_llm_client
+    from backend.workflows.bid_to_ppt import run_ppt_workflow
+
+    db = SessionLocal()
+    try:
+        record = crud.get_project(db, project_id)
+        if record is None:
+            crud.update_task_status(db, task_id, status="failed", error="项目不存在")
+            return
+        profile = ProjectProfile(**record.data)
+        workspace = settings.workspace_for(project_id)
+        bid_file_path = workspace / "inputs" / req.bid_file
+        ppt_template_path = workspace / "inputs" / req.ppt_template_file
+        crud.update_task_status(db, task_id, status="running", progress=5, current_step="初始化")
+    finally:
+        db.close()
+
+    llm = build_llm_client(settings)
+
+    db = SessionLocal()
+    try:
+        try:
+            result = await run_ppt_workflow(
+                task_id=task_id,
+                project_profile=profile,
+                bid_file_path=bid_file_path,
+                ppt_template_path=ppt_template_path,
+                workspace=workspace,
+                llm_client=llm,
+                page_limit=req.page_limit,
+            )
+            crud.update_task_status(
+                db, task_id, status=result["status"],
+                progress=result.get("progress", 100),
+                result={"output_pptx": result.get("output_pptx_path")},
+            )
+        except asyncio.CancelledError:
+            crud.update_task_status(db, task_id, status="cancelled", progress=0)
+        except Exception as e:
+            crud.update_task_status(db, task_id, status="failed", error=str(e))
+    finally:
+        db.close()
+
+
 @router.post("/review/{project_id}")
 async def trigger_review(
     project_id: str,
@@ -347,3 +393,19 @@ async def trigger_rewrite(
     crud.create_task(db, task_id=task_id, project_id=project_id, workflow="rewrite_section")
     background_tasks.add_task(_run_rewrite, task_id, project_id, req, settings)
     return {"success": True, "data": {"task_id": task_id}, "message": "重写任务已启动"}
+
+
+@router.post("/ppt/{project_id}")
+async def trigger_ppt(
+    project_id: str,
+    req: PptRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    settings=Depends(get_settings),
+):
+    if crud.get_project(db, project_id) is None:
+        raise HTTPException(status_code=404, detail="项目不存在")
+    task_id = str(uuid.uuid4())
+    crud.create_task(db, task_id=task_id, project_id=project_id, workflow="bid_to_ppt")
+    background_tasks.add_task(_run_ppt, task_id, project_id, req, settings)
+    return {"success": True, "data": {"task_id": task_id}, "message": "PPT生成任务已启动"}

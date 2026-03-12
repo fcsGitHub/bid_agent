@@ -82,6 +82,30 @@ def test_upload_file(client, tmp_path):
     assert resp2.json()["success"] is True
 
 
+def test_trigger_ppt_creates_task(client):
+    resp = client.post("/api/v1/projects", json={
+        "project_name": "test_ppt", "bidder_name": "b",
+        "tender_org": "t", "project_type": "服务类",
+    })
+    project_id = resp.json()["data"]["project_id"]
+
+    resp2 = client.post(
+        f"/api/v1/tasks/ppt/{project_id}",
+        json={"bid_file": "bid_document.docx", "ppt_template_file": "template.pptx", "page_limit": 15},
+    )
+    assert resp2.status_code == 200
+    assert resp2.json()["success"] is True
+    assert "task_id" in resp2.json()["data"]
+
+
+def test_trigger_ppt_404_unknown_project(client):
+    resp = client.post(
+        "/api/v1/tasks/ppt/nonexistent_project_id",
+        json={"bid_file": "bid_document.docx"},
+    )
+    assert resp.status_code == 404
+
+
 def test_trigger_review_creates_task(client):
     resp = client.post("/api/v1/projects", json={
         "project_name": "test_review", "bidder_name": "b",

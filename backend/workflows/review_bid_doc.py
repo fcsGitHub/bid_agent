@@ -237,6 +237,8 @@ def _make_write_reports_node(workspace: Path):
     from backend.tools.review_output import write_review_report_json, write_review_report_md
 
     async def write_reports_node(state: ReviewBidDocState) -> dict:
+        if state.get("cancel_requested"):
+            return {"status": "cancelled"}
         report = state["review_report"]
         json_path = workspace / "outputs" / "review_report.json"
         md_path = workspace / "outputs" / "review_report.md"

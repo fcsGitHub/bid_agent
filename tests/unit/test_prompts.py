@@ -26,6 +26,28 @@ def test_section_rewrite_prompt_renders():
     assert "第一章" in result
 
 
+def test_ppt_prompt_exists():
+    from pathlib import Path
+    ppt_dir = Path(__file__).parent.parent.parent / "config" / "prompts" / "ppt"
+    assert (ppt_dir / "outline_extract.md").exists(), "Missing: outline_extract.md"
+
+def test_ppt_prompt_renders():
+    from pathlib import Path
+    from jinja2 import Template
+    ppt_dir = Path(__file__).parent.parent.parent / "config" / "prompts" / "ppt"
+    tmpl = Template((ppt_dir / "outline_extract.md").read_text(encoding="utf-8"))
+    rendered = tmpl.render(
+        bid_text="本项目旨在构建智慧园区。",
+        project_name="智慧园区",
+        bidder_name="科技公司",
+        tender_org="某市政府",
+        page_limit=10,
+        layout_names=["Title Slide", "Title and Content", "Blank"],
+    )
+    assert len(rendered) > 50
+    assert "智慧园区" in rendered
+
+
 def test_review_prompt_templates_exist():
     from pathlib import Path
     # Use absolute path anchored to this file to be cwd-independent
